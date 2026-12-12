@@ -1,4 +1,4 @@
-name: Build NightClient JAR
+name: Build NightClient v1.6.4 JAR
 
 on:
   workflow_dispatch:
@@ -22,15 +22,16 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Unpack NightClient source
+      - name: Unpack NightClient v1.6.4 source
         shell: bash
         run: |
           set -euo pipefail
-          test -f NightClient-source-v8.zip
+          ARCHIVE="NightClient-v1.6.4-compact-sodium.zip"
+          test -f "$ARCHIVE" || { echo "Missing $ARCHIVE in repository root"; exit 1; }
           mkdir -p source
-          unzip -q NightClient-source-v8.zip -d source
+          unzip -q "$ARCHIVE" -d source
           BUILD_FILE="$(find source -type f -name build.gradle -print -quit)"
-          test -n "$BUILD_FILE"
+          test -n "$BUILD_FILE" || { echo "build.gradle was not found in the archive"; exit 1; }
           PROJECT_DIR="$(dirname "$BUILD_FILE")"
           echo "Project found at: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
@@ -47,7 +48,7 @@ jobs:
       - name: Upload NightClient JAR
         uses: actions/upload-artifact@v4
         with:
-          name: NightClient-Minecraft-1.21.1-v8
+          name: NightClient-Minecraft-1.21.1-v1.6.4
           path: |
             ${{ env.PROJECT_DIR }}/build/libs/*.jar
             !${{ env.PROJECT_DIR }}/build/libs/*-sources.jar

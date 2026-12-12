@@ -1,4 +1,7 @@
-name: Build NightClient v1.6.4 JAR
+
+    
+  
+name: Build NightClient v1.6.5 JAR
 
 on:
   workflow_dispatch:
@@ -22,11 +25,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Unpack NightClient v1.6.4 source
+      - name: Unpack NightClient v1.6.5 source
         shell: bash
         run: |
           set -euo pipefail
-          ARCHIVE="NightClient-v1.6.4-compact-sodium.zip"
+          ARCHIVE="NightClient-v1.6.5-gui-scale.zip"
           test -f "$ARCHIVE" || { echo "Missing $ARCHIVE in repository root"; exit 1; }
           mkdir -p source
           unzip -q "$ARCHIVE" -d source
@@ -48,7 +51,7 @@ jobs:
       - name: Upload NightClient JAR
         uses: actions/upload-artifact@v4
         with:
-          name: NightClient-Minecraft-1.21.1-v1.6.4
+          name: NightClient-Minecraft-1.21.1-v1.6.5
           path: |
             ${{ env.PROJECT_DIR }}/build/libs/*.jar
             !${{ env.PROJECT_DIR }}/build/libs/*-sources.jar

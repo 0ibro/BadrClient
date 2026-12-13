@@ -28,9 +28,22 @@ jobs:
           gradle-version: '9.2.1'
 
       - name: Unpack NightClient source
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p nightclient
-          unzip -q NightClient-1.7.5-Minecraft-1.21.11-source.zip -d nightclient
+          if [[ -f "NightClient-1.7.5-branded.zip" ]]; then
+            SOURCE_ZIP="NightClient-1.7.5-branded.zip"
+          elif [[ -f "NightClient-1.7.5-Minecraft-1.21.11-source.zip" ]]; then
+            SOURCE_ZIP="NightClient-1.7.5-Minecraft-1.21.11-source.zip"
+          else
+            echo "NightClient source ZIP was not found in the repository root."
+            echo "Expected NightClient-1.7.5-branded.zip or NightClient-1.7.5-Minecraft-1.21.11-source.zip"
+            ls -la
+            exit 1
+          fi
+          echo "Unpacking ${SOURCE_ZIP}"
+          unzip -q "${SOURCE_ZIP}" -d nightclient
 
       - name: Build mod
         working-directory: nightclient

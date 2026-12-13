@@ -1,7 +1,7 @@
 
     
   
-name: Build NightClient 1.7.8 (Minecraft 1.21.11)
+name: Build NightClient 1.8.0 (Minecraft 1.21.11)
 
 on:
   workflow_dispatch:
@@ -32,50 +32,25 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p nightclient
-
-          shopt -s nullglob
-          ZIP_FILES=(NightClient-1.7.8-Minecraft-1.21.11-source*.zip)
-
-          if [[ ${#ZIP_FILES[@]} -eq 0 ]]; then
-            echo "NightClient 1.7.8 source ZIP was not found in the repository root."
-            echo "Expected: NightClient-1.7.8-Minecraft-1.21.11-source*.zip"
+          SOURCE_ZIP="NightClient-1.8.0-Minecraft-1.21.11-source.zip"
+          if [[ ! -f "$SOURCE_ZIP" ]]; then
+            echo "NightClient 1.8.0 source ZIP was not found in the repository root."
             ls -la
             exit 1
           fi
-
-          if [[ ${#ZIP_FILES[@]} -gt 1 ]]; then
-            echo "More than one NightClient source ZIP was found. Keep only one ZIP in the repository root."
-            printf '%s\n' "${ZIP_FILES[@]}"
-            exit 1
-          fi
-
-          SOURCE_ZIP="${ZIP_FILES[0]}"
           echo "Unpacking ${SOURCE_ZIP}"
-          unzip -q "${SOURCE_ZIP}" -d nightclient
-
-          PROJECT_DIR="$(find nightclient -type f -name settings.gradle -printf '%h\n' | head -n 1)"
-          if [[ -z "${PROJECT_DIR}" ]]; then
-            PROJECT_DIR="$(find nightclient -type f -name settings.gradle.kts -printf '%h\n' | head -n 1)"
-          fi
-
-          if [[ -z "${PROJECT_DIR}" ]]; then
-            echo "Gradle project (settings.gradle or settings.gradle.kts) was not found in the ZIP."
-            find nightclient -maxdepth 4 -type f | sort
-            exit 1
-          fi
-
-          echo "GRADLE_PROJECT_DIR=${PROJECT_DIR}" >> "$GITHUB_ENV"
-          echo "Found Gradle project: ${PROJECT_DIR}"
+          unzip -q "$SOURCE_ZIP" -d nightclient
 
       - name: Build mod
-        run: gradle -p "$GRADLE_PROJECT_DIR" clean build --no-daemon --stacktrace
+        working-directory: nightclient
+        run: gradle clean build --no-daemon --stacktrace
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: NightClient-1.7.8-Minecraft-1.21.11
+          name: NightClient-1.8.0-Minecraft-1.21.11
           path: |
-            ${{ env.GRADLE_PROJECT_DIR }}/build/libs/*.jar
-            !${{ env.GRADLE_PROJECT_DIR }}/build/libs/*-sources.jar
+            nightclient/build/libs/*.jar
+            !nightclient/build/libs/*-sources.jar
           if-no-files-found: error
 

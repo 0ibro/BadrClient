@@ -1,19 +1,18 @@
 
     
   
-name: Build NightClient 1.7.6 (Minecraft 1.21.11)
+name: Build NightClient
 
 on:
   workflow_dispatch:
-
-permissions:
-  contents: read
+  push:
+    branches: [ main, master ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Set up Java 21
@@ -22,39 +21,18 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Gradle 9.2.1
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
 
-      - name: Unpack NightClient source
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p nightclient
-          if [[ -f "NightClient-1.7.6-Minecraft-1.21.11-source.zip" ]]; then
-            SOURCE_ZIP="NightClient-1.7.6-Minecraft-1.21.11-source.zip"
-          elif [[ -f "NightClient-1.7.6-api-fix.zip" ]]; then
-            SOURCE_ZIP="NightClient-1.7.6-api-fix.zip"
-          else
-            echo "NightClient 1.7.6 source ZIP was not found in the repository root."
-            echo "Expected NightClient-1.7.6-Minecraft-1.21.11-source.zip or NightClient-1.7.6-api-fix.zip"
-            ls -la
-            exit 1
-          fi
-          echo "Unpacking ${SOURCE_ZIP}"
-          unzip -q "${SOURCE_ZIP}" -d nightclient
-
-      - name: Build mod
-        working-directory: nightclient
-        run: gradle clean build --no-daemon --stacktrace
+      - name: Build Fabric mod
+        run: gradle build
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: NightClient-1.7.6-Minecraft-1.21.11
-          path: |
-            nightclient/build/libs/*.jar
-            !nightclient/build/libs/*-sources.jar
+          name: NightClient-1.7.8-Minecraft-1.21.11
+          path: build/libs/*.jar
           if-no-files-found: error
 

@@ -12,20 +12,34 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Find Gradle project
+      - name: Extract NightClient source ZIP
         shell: bash
         run: |
-          PROJECT_FILE="$(find . -type f \( -name settings.gradle -o -name settings.gradle.kts -o -name build.gradle -o -name build.gradle.kts \) -not -path '*/.gradle/*' | head -n 1)"
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: No Gradle project found. Upload/extract the NightClient source files into this repository."
-            echo "The repository must contain settings.gradle and build.gradle (or the Kotlin DSL equivalents)."
+          ZIP_FILE="$(find . -maxdepth 3 -type f -iname '*.zip' -not -path './.git/*' | head -n 1)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: NightClient source ZIP was not found in the repository."
+            echo "Upload the NightClient source .zip file to the repository root, alongside this workflow."
             exit 1
           fi
+
+          echo "Source archive found: $ZIP_FILE"
+          mkdir -p extracted-nightclient
+          unzip -q "$ZIP_FILE" -d extracted-nightclient
+
+          PROJECT_FILE="$(find extracted-nightclient -type f \( -name settings.gradle -o -name settings.gradle.kts -o -name build.gradle -o -name build.gradle.kts \) -not -path '*/.gradle/*' | head -n 1)"
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: ZIP was extracted, but no Gradle project files were found inside it."
+            echo "Check that the uploaded ZIP is the NightClient source archive, not a compiled JAR."
+            echo "Archive contents:"
+            find extracted-nightclient -maxdepth 4 -type f | head -n 80
+            exit 1
+          fi
+
           PROJECT_DIR="$(dirname "$PROJECT_FILE")"
-          echo "Gradle project found in: $PROJECT_DIR"
+          echo "NightClient Gradle project found in: $PROJECT_DIR"
           echo "GRADLE_PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Set up Java 21
@@ -47,6 +61,6 @@ jobs:
         with:
           name: NightClient-1.7.8-Minecraft-1.21.11
           path: |
-            **/build/libs/*.jar
+            extracted-nightclient/**/build/libs/*.jar
           if-no-files-found: error
 

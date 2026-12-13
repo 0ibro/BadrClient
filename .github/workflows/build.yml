@@ -1,7 +1,7 @@
 
     
   
-name: Build NightClient 1.8.0 (Minecraft 1.21.11)
+name: Build NightClient 1.8.1 (Minecraft 1.21.11)
 
 on:
   workflow_dispatch:
@@ -32,13 +32,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p nightclient
-          SOURCE_ZIP="NightClient-1.8.0-Minecraft-1.21.11-source.zip"
+          SOURCE_ZIP="NightClient-1.8.1-Minecraft-1.21.11-source.zip"
           if [[ ! -f "$SOURCE_ZIP" ]]; then
-            echo "NightClient 1.8.0 source ZIP was not found in the repository root."
+            echo "Source ZIP not found: $SOURCE_ZIP"
             ls -la
             exit 1
           fi
-          echo "Unpacking ${SOURCE_ZIP}"
           unzip -q "$SOURCE_ZIP" -d nightclient
 
       - name: Build mod
@@ -48,7 +47,7 @@ jobs:
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: NightClient-1.8.0-Minecraft-1.21.11
+          name: NightClient-1.8.1-Minecraft-1.21.11
           path: |
             nightclient/build/libs/*.jar
             !nightclient/build/libs/*-sources.jar

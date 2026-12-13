@@ -1,66 +1,49 @@
 
     
   
-name: Build NightClient
+          shopt -s nullglob
+          ZIP_FILES=(NightClient-1.7.8-Minecraft-1.21.11-source*.zip)
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main, master ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Extract NightClient source ZIP
-        shell: bash
-        run: |
-          ZIP_FILE="$(find . -maxdepth 3 -type f -iname '*.zip' -not -path './.git/*' | head -n 1)"
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: NightClient source ZIP was not found in the repository."
-            echo "Upload the NightClient source .zip file to the repository root, alongside this workflow."
+          if [[ ${#ZIP_FILES[@]} -eq 0 ]]; then
+            echo "NightClient 1.7.8 source ZIP was not found in the repository root."
+            echo "Expected: NightClient-1.7.8-Minecraft-1.21.11-source*.zip"
+            ls -la
             exit 1
           fi
 
-          echo "Source archive found: $ZIP_FILE"
-          mkdir -p extracted-nightclient
-          unzip -q "$ZIP_FILE" -d extracted-nightclient
-
-          PROJECT_FILE="$(find extracted-nightclient -type f \( -name settings.gradle -o -name settings.gradle.kts -o -name build.gradle -o -name build.gradle.kts \) -not -path '*/.gradle/*' | head -n 1)"
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: ZIP was extracted, but no Gradle project files were found inside it."
-            echo "Check that the uploaded ZIP is the NightClient source archive, not a compiled JAR."
-            echo "Archive contents:"
-            find extracted-nightclient -maxdepth 4 -type f | head -n 80
+          if [[ ${#ZIP_FILES[@]} -gt 1 ]]; then
+            echo "More than one NightClient source ZIP was found. Keep only one ZIP in the repository root."
+            printf '%s\n' "${ZIP_FILES[@]}"
             exit 1
           fi
 
-          PROJECT_DIR="$(dirname "$PROJECT_FILE")"
-          echo "NightClient Gradle project found in: $PROJECT_DIR"
-          echo "GRADLE_PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          SOURCE_ZIP="${ZIP_FILES[0]}"
+          echo "Unpacking ${SOURCE_ZIP}"
+          unzip -q "${SOURCE_ZIP}" -d nightclient
 
-      - name: Set up Java 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
+          PROJECT_DIR="$(find nightclient -type f -name settings.gradle -printf '%h\n' | head -n 1)"
+          if [[ -z "${PROJECT_DIR}" ]]; then
+            PROJECT_DIR="$(find nightclient -type f -name settings.gradle.kts -printf '%h\n' | head -n 1)"
+          fi
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.2.1'
+          if [[ -z "${PROJECT_DIR}" ]]; then
+            echo "Gradle project (settings.gradle or settings.gradle.kts) was not found in the ZIP."
+            find nightclient -maxdepth 4 -type f | sort
+            exit 1
+          fi
 
-      - name: Build Fabric mod
-        run: gradle -p "$GRADLE_PROJECT_DIR" build
+          echo "GRADLE_PROJECT_DIR=${PROJECT_DIR}" >> "$GITHUB_ENV"
+          echo "Found Gradle project: ${PROJECT_DIR}"
+
+      - name: Build mod
+        run: gradle -p "$GRADLE_PROJECT_DIR" clean build --no-daemon --stacktrace
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: NightClient-1.7.8-Minecraft-1.21.11
           path: |
-            extracted-nightclient/**/build/libs/*.jar
+            ${{ env.GRADLE_PROJECT_DIR }}/build/libs/*.jar
+            !${{ env.GRADLE_PROJECT_DIR }}/build/libs/*-sources.jar
           if-no-files-found: error
 

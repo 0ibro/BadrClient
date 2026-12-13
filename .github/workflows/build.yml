@@ -1,7 +1,7 @@
 
     
   
-name: Build NightClient 1.7.5 (Minecraft 1.21.11)
+name: Build NightClient 1.7.6 (Minecraft 1.21.11)
 
 on:
   workflow_dispatch:
@@ -32,13 +32,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p nightclient
-          if [[ -f "NightClient-1.7.5-branded.zip" ]]; then
-            SOURCE_ZIP="NightClient-1.7.5-branded.zip"
-          elif [[ -f "NightClient-1.7.5-Minecraft-1.21.11-source.zip" ]]; then
-            SOURCE_ZIP="NightClient-1.7.5-Minecraft-1.21.11-source.zip"
+          if [[ -f "NightClient-1.7.6-Minecraft-1.21.11-source.zip" ]]; then
+            SOURCE_ZIP="NightClient-1.7.6-Minecraft-1.21.11-source.zip"
+          elif [[ -f "NightClient-1.7.6-api-fix.zip" ]]; then
+            SOURCE_ZIP="NightClient-1.7.6-api-fix.zip"
           else
-            echo "NightClient source ZIP was not found in the repository root."
-            echo "Expected NightClient-1.7.5-branded.zip or NightClient-1.7.5-Minecraft-1.21.11-source.zip"
+            echo "NightClient 1.7.6 source ZIP was not found in the repository root."
+            echo "Expected NightClient-1.7.6-Minecraft-1.21.11-source.zip or NightClient-1.7.6-api-fix.zip"
             ls -la
             exit 1
           fi
@@ -47,12 +47,12 @@ jobs:
 
       - name: Build mod
         working-directory: nightclient
-        run: gradle build --no-daemon --stacktrace
+        run: gradle clean build --no-daemon --stacktrace
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: NightClient-1.7.5-Minecraft-1.21.11
+          name: NightClient-1.7.6-Minecraft-1.21.11
           path: |
             nightclient/build/libs/*.jar
             !nightclient/build/libs/*-sources.jar

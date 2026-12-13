@@ -1,7 +1,7 @@
 
     
   
-name: Build NightClient 1.8.2 (Minecraft 1.21.11)
+name: Build NightClient 1.8.3 (Minecraft 1.21.11)
 
 on:
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
           gradle-version: '9.2.1'
 
       - name: Unpack NightClient source
-        run: unzip -q NightClient-1.8.2-Minecraft-1.21.11-source.zip -d nightclient
+        run: unzip -q NightClient-1.8.3-Minecraft-1.21.11-source.zip -d nightclient
 
       - name: Build mod
         working-directory: nightclient/night
@@ -34,7 +34,7 @@ jobs:
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: NightClient-1.8.2-Minecraft-1.21.11
+          name: NightClient-1.8.3-Minecraft-1.21.11
           path: |
             nightclient/night/build/libs/*.jar
             !nightclient/night/build/libs/*-sources.jar

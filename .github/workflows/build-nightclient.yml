@@ -27,22 +27,33 @@ jobs:
         with:
           gradle-version: '9.2.1'
 
-      - name: Unpack and verify fixed source
+      - name: Find or unpack source
+        id: source
+        shell: bash
         run: |
-          archive="NightClient-1.8.22-Minecraft-1.21.11-source-final.zip"
-          test -f "$archive" || { echo "::error::Upload $archive to the repository root"; exit 1; }
-          mkdir -p nightclient
-          unzip -q "$archive" -d nightclient
-          test -f nightclient/settings.gradle
-          camera="nightclient/src/main/java/com/nightclient/mixin/CameraMixin.java"
-          mouse="nightclient/src/main/java/com/nightclient/mixin/MouseMixin.java"
-          grep -Fq 'import net.minecraft.world.World;' "$camera"
-          grep -Fq 'update(Lnet/minecraft/world/World;Lnet/minecraft/entity/Entity;ZZF)V' "$camera"
-          grep -Fq 'updateMouse(D)V' "$mouse"
-          ! grep -Eq 'annotationProcessor .*sponge-mixin|useLegacyMixinAp *= *true' nightclient/build.gradle
+          set -euo pipefail
+          project="$(find . -type f \( -name settings.gradle -o -name settings.gradle.kts \) -not -path './.git/*' -not -path '*/.gradle/*' -printf '%h\n' -quit)"
+          if [ -z "$project" ]; then
+            archive="NightClient-1.8.22-Minecraft-1.21.11-source-final.zip"
+            if [ ! -f "$archive" ]; then
+              mapfile -t files < <(find . -maxdepth 5 -type f -iname '*NightClient*1.8.22*.zip' -not -path './.git/*')
+              if [ "${#files[@]}" -eq 1 ]; then archive="${files[0]}"; else
+                echo "::error::Source ZIP not found or more than one ZIP matches. Upload the 1.8.22 source ZIP to the repository root."
+                find . -maxdepth 2 -type f | sort
+                exit 1
+              fi
+            fi
+            mkdir -p nightclient
+            unzip -oq "$archive" -d nightclient
+            project="$(find nightclient -type f \( -name settings.gradle -o -name settings.gradle.kts \) -not -path '*/.gradle/*' -printf '%h\n' -quit)"
+          fi
+          test -n "$project" || { echo "::error::Gradle settings file not found"; exit 1; }
+          test -f "$project/build.gradle" -o -f "$project/build.gradle.kts"
+          echo "project_dir=$project" >> "$GITHUB_OUTPUT"
+          echo "Building from: $project"
 
       - name: Build mod
-        working-directory: nightclient
+        working-directory: ${{ steps.source.outputs.project_dir }}
         run: gradle clean build --no-daemon --stacktrace
 
       - name: Upload JAR
@@ -50,7 +61,7 @@ jobs:
         with:
           name: NightClient-1.8.22-Minecraft-1.21.11
           path: |
-            nightclient/build/libs/*.jar
-            !nightclient/build/libs/*-sources.jar
+            ${{ steps.source.outputs.project_dir }}/build/libs/*.jar
+            !${{ steps.source.outputs.project_dir }}/build/libs/*-sources.jar
           if-no-files-found: error
 

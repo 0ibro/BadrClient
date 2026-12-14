@@ -12,14 +12,7 @@ jobs:
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '9.2.1'}
-      - name: Build
-        run: |
-          project="$(find . -type f \( -name settings.gradle -o -name settings.gradle.kts \) -not -path '*/.gradle/*' -print -quit)"
-          if [ -z "$project" ]; then echo "Gradle settings file not found in repository"; exit 1; fi
-          cd "$(dirname "$project")"
-          gradle build --no-daemon
+      - run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
-        with:
-          name: NightClient-1.8.22
-          path: '**/build/libs/*.jar'
+        with: {name: NightClient-1.8.22, path: build/libs/*.jar}
 

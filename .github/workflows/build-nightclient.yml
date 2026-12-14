@@ -27,18 +27,19 @@ jobs:
         with:
           gradle-version: '9.2.1'
 
-      - name: Find and unpack NightClient source
+      - name: Unpack and verify fixed source
         run: |
-          source_zip="$(find . -maxdepth 3 -type f -iname '*1.8.22*.zip' -not -path './.git/*' -print -quit)"
-          if [ -z "$source_zip" ]; then
-            echo "No NightClient 1.8.22 source ZIP found. Upload the ZIP to the repository root."
-            find . -maxdepth 3 -type f -name '*.zip' -print || true
-            exit 1
-          fi
-          echo "Using $source_zip"
+          archive="NightClient-1.8.22-Minecraft-1.21.11-source-final.zip"
+          test -f "$archive" || { echo "::error::Upload $archive to the repository root"; exit 1; }
           mkdir -p nightclient
-          unzip -q "$source_zip" -d nightclient
-          test -f nightclient/settings.gradle || test -f nightclient/settings.gradle.kts
+          unzip -q "$archive" -d nightclient
+          test -f nightclient/settings.gradle
+          camera="nightclient/src/main/java/com/nightclient/mixin/CameraMixin.java"
+          mouse="nightclient/src/main/java/com/nightclient/mixin/MouseMixin.java"
+          grep -Fq 'import net.minecraft.world.World;' "$camera"
+          grep -Fq 'update(Lnet/minecraft/world/World;Lnet/minecraft/entity/Entity;ZZF)V' "$camera"
+          grep -Fq 'updateMouse(D)V' "$mouse"
+          ! grep -Eq 'annotationProcessor .*sponge-mixin|useLegacyMixinAp *= *true' nightclient/build.gradle
 
       - name: Build mod
         working-directory: nightclient

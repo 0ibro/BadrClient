@@ -27,18 +27,39 @@ jobs:
         with:
           gradle-version: '9.2.1'
 
-      - name: Check project files
+      - name: Find or extract Gradle project
+        id: source
+        shell: bash
         run: |
-          test -f settings.gradle || test -f settings.gradle.kts
-          test -f build.gradle || test -f build.gradle.kts
+          set -euo pipefail
+          settings=$(find . -type f \( -name settings.gradle -o -name settings.gradle.kts \) -not -path './.git/*' -not -path './.gradle/*' -print -quit)
+          if [ -z "$settings" ]; then
+            while IFS= read -r -d '' archive; do
+              if unzip -Z1 "$archive" | grep -Eq '(^|/)settings\.gradle(\.kts)?$'; then
+                mkdir -p .nightclient-source
+                unzip -oq "$archive" -d .nightclient-source
+                break
+              fi
+            done < <(find . -type f -iname '*.zip' -not -path './.git/*' -print0)
+            settings=$(find .nightclient-source -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit 2>/dev/null || true)
+          fi
+          if [ -z "$settings" ]; then
+            echo 'Gradle project not found. Upload the source ZIP to the repository root.'
+            find . -maxdepth 3 -type f | head -80
+            exit 1
+          fi
+          project_dir=$(dirname "$settings")
+          echo "project_dir=$project_dir" >> "$GITHUB_OUTPUT"
+          echo "Using Gradle project: $project_dir"
 
       - name: Build NightClient
         run: gradle clean build --no-daemon
+        working-directory: ${{ steps.source.outputs.project_dir }}
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: NightClient-1.8.22-Minecraft-1.21.11
-          path: build/libs/*.jar
+          path: ${{ steps.source.outputs.project_dir }}/build/libs/*.jar
           if-no-files-found: error
 

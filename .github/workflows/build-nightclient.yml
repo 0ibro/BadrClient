@@ -27,8 +27,18 @@ jobs:
         with:
           gradle-version: '9.2.1'
 
-      - name: Unpack NightClient source
-        run: unzip -q NightClient-1.8.22-Minecraft-1.21.11-source-build-fix.zip -d nightclient
+      - name: Find and unpack NightClient source
+        run: |
+          source_zip="$(find . -maxdepth 3 -type f -iname '*1.8.22*.zip' -not -path './.git/*' -print -quit)"
+          if [ -z "$source_zip" ]; then
+            echo "No NightClient 1.8.22 source ZIP found. Upload the ZIP to the repository root."
+            find . -maxdepth 3 -type f -name '*.zip' -print || true
+            exit 1
+          fi
+          echo "Using $source_zip"
+          mkdir -p nightclient
+          unzip -q "$source_zip" -d nightclient
+          test -f nightclient/settings.gradle || test -f nightclient/settings.gradle.kts
 
       - name: Build mod
         working-directory: nightclient

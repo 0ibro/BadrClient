@@ -27,33 +27,11 @@ jobs:
         with:
           gradle-version: '9.2.1'
 
-      - name: Find or unpack source
-        id: source
-        shell: bash
-        run: |
-          set -euo pipefail
-          project="$(find . -type f \( -name settings.gradle -o -name settings.gradle.kts \) -not -path './.git/*' -not -path '*/.gradle/*' -printf '%h\n' -quit)"
-          if [ -z "$project" ]; then
-            archive="NightClient-1.8.22-Minecraft-1.21.11-source-final.zip"
-            if [ ! -f "$archive" ]; then
-              mapfile -t files < <(find . -maxdepth 5 -type f -iname '*NightClient*1.8.22*.zip' -not -path './.git/*')
-              if [ "${#files[@]}" -eq 1 ]; then archive="${files[0]}"; else
-                echo "::error::Source ZIP not found or more than one ZIP matches. Upload the 1.8.22 source ZIP to the repository root."
-                find . -maxdepth 2 -type f | sort
-                exit 1
-              fi
-            fi
-            mkdir -p nightclient
-            unzip -oq "$archive" -d nightclient
-            project="$(find nightclient -type f \( -name settings.gradle -o -name settings.gradle.kts \) -not -path '*/.gradle/*' -printf '%h\n' -quit)"
-          fi
-          test -n "$project" || { echo "::error::Gradle settings file not found"; exit 1; }
-          test -f "$project/build.gradle" -o -f "$project/build.gradle.kts"
-          echo "project_dir=$project" >> "$GITHUB_OUTPUT"
-          echo "Building from: $project"
+      - name: Unpack NightClient source
+        run: unzip -q NightClient-1.8.22-Minecraft-1.21.11-source-key-category-fix.zip -d nightclient
 
       - name: Build mod
-        working-directory: ${{ steps.source.outputs.project_dir }}
+        working-directory: nightclient
         run: gradle clean build --no-daemon --stacktrace
 
       - name: Upload JAR
@@ -61,7 +39,7 @@ jobs:
         with:
           name: NightClient-1.8.22-Minecraft-1.21.11
           path: |
-            ${{ steps.source.outputs.project_dir }}/build/libs/*.jar
-            !${{ steps.source.outputs.project_dir }}/build/libs/*-sources.jar
+            nightclient/build/libs/*.jar
+            !nightclient/build/libs/*-sources.jar
           if-no-files-found: error
 

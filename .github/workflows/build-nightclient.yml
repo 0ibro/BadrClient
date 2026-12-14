@@ -28,7 +28,7 @@ jobs:
           gradle-version: '9.2.1'
 
       - name: Unpack NightClient source
-        run: unzip -q NightClient-1.8.24-Minecraft-1.21.11-source-visual-fixes.zip -d nightclient
+        run: unzip -q NightClient-1.8.24-Minecraft-1.21.11-source-gl-fix.zip -d nightclient
 
       - name: Build mod
         working-directory: nightclient

@@ -1,7 +1,7 @@
 
     
   
-name: Build NightClient 1.8.27 (Minecraft 1.21.11)
+name: Build Badr Client 1.8.29 (Minecraft 1.21.11)
 
 on:
   workflow_dispatch:
@@ -27,19 +27,19 @@ jobs:
         with:
           gradle-version: '9.2.1'
 
-      - name: Unpack NightClient source
-        run: unzip -q NightClient-1.8.27-Minecraft-1.21.11-source.zip -d nightclient
+      - name: Unpack Badr Client source
+        run: unzip -q BadrClient-1.8.29-Minecraft-1.21.11-source.zip -d badrclient
 
       - name: Build mod
-        working-directory: nightclient
+        working-directory: badrclient
         run: gradle clean build --no-daemon --stacktrace
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: NightClient-1.8.27-Minecraft-1.21.11
+          name: BadrClient-1.8.29-Minecraft-1.21.11
           path: |
-            nightclient/build/libs/*.jar
-            !nightclient/build/libs/*-sources.jar
+            badrclient/build/libs/*.jar
+            !badrclient/build/libs/*-sources.jar
           if-no-files-found: error
 
